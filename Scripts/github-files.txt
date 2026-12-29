@@ -8,6 +8,7 @@
 CONTRIBUTING.md
 Docs/Architecture.md
 Docs/Distribution.md
+Docs/Images/social-preview.png
 Docs/Images/welcome.png
 Docs/Privacy.md
 Docs/README.ru.md
