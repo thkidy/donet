@@ -1,0 +1,45 @@
+name: Bug report
+description: Report an unexpected result with a minimal, non-private example.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Russian and English are welcome. This form is PUBLIC. Use invented inputs; do not attach keys, full logs, private photos, prompts or history exports. For a security or privacy vulnerability, stop here and read SECURITY.md.
+  - type: input
+    id: build
+    attributes:
+      label: Donet version/build and Mac
+      placeholder: "Example: 0.2.0 build 9, macOS 26, Apple M4"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Processing mode at Send
+      options:
+        - Not a chat request / unsure
+        - "На Mac без сети (local, no web)"
+        - "Интернет + Mac (local with web search)"
+        - "Гибрид (hybrid)"
+        - "Облако (cloud)"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Other relevant settings
+      description: "E.g. fresh or upgraded profile, main/fullscreen/quick panel, model family, search off/once/auto. No account or endpoint identifiers."
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps using synthetic inputs
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual result
+      description: "A short redacted error message is sufficient."
+    validations:
+      required: true

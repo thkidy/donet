@@ -1,0 +1,14 @@
+DONET: OPTIONAL LOCAL MLX SETUP
+
+The installer contains the application plus setup instructions, a pinned dependency list, and a verified model file manifest. It does not contain Python, model weights, conversation history or an API key. Nothing is downloaded automatically.
+
+Open Donet and choose one of the three setup paths:
+1. Qwen on Mac: reuse an existing compatible installation where available, or explicitly choose to prepare the MLX runtime and download the pinned Qwen3.5-9B 6-bit model. Allow up to 8.22 GB for model files plus additional space for the optional runtime. The setup shows progress and can be stopped; verified downloaded files can be reused.
+2. Own local model: choose a compatible full MLX Safetensors folder. You can use an existing Python MLX environment or explicitly install a managed one. No additional model weights are downloaded by this route.
+3. Own API key: choose a cloud API provider, model and endpoint where applicable. No model or MLX install is required. Keys stay in Swift/macOS Keychain, never in setup scripts or model folders. Cloud requests need separate review and consent; costs depend on your provider.
+
+For manual runtime installation, use the adjacent README-MLX.md and install-mlx-runtime.sh (requires uv); do not run gui-setup-mlx.sh manually. The GUI triggers that helper only after an explicit choice. Do not execute remote/custom model code.
+
+Fresh installations use ~/Library/Application Support/Donet. Existing recognized AURA installations retain their original directory and settings; no automatic overwrite or duplicate download of an existing compatible model. The setup does not grant microphone/screen permissions or configure a cloud key. File and runtime checks do not replace the first real inference test.
+
+This is a development-preview build, signed ad hoc and NOT Developer ID-signed or notarized. Gatekeeper may reject a downloaded copy. Do not disable macOS protections; wait for a properly signed public release or build from inspected source.
