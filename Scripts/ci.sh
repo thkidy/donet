@@ -37,7 +37,11 @@ python3 -B Scripts/test-source-export.py
 python3 -B Scripts/test-public-prep.py
 python3 -B Scripts/test-profile-selection.py
 python3 -B Scripts/test-gui-setup.py
-swift test --jobs 2
+# Swift Testing also defaults to parallel execution in older SwiftPM. On the
+# shared 3-core GitHub VM, running hundreds of fixtures concurrently can
+# starve deadline-sensitive mock workers. Run cases sequentially; keep all
+# test coverage, cancellation and real application deadlines unchanged.
+swift test --jobs 2 --no-parallel
 ./Scripts/build.sh release
 /usr/bin/codesign --verify --strict dist/Donet.app
 [[ "$(lipo -archs dist/Donet.app/Contents/MacOS/Donet)" == arm64 ]]

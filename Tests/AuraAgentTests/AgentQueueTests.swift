@@ -244,7 +244,7 @@ import Testing
     @Test @MainActor func sleepStopsTextWorkAndResumeKeepsOneLane() async throws {
         let fixture = try AgentFixture()
         defer { fixture.remove() }
-        let probe = AgentProbe(duration: .seconds(1))
+        let probe = AgentProbe(holdFirstUntilCancelled: true)
         let queue = fixture.queue(infer: probe.infer)
         _ = try queue.add(kind: .ask, prompt: "План")
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
@@ -255,7 +255,17 @@ import Testing
         queue.willSleep()
         #expect(queue.jobs.first?.state == .queued)
         #expect(queue.jobs.first?.runs == 1)
-        try await Task.sleep(for: .milliseconds(100))
+        // Require the old worker to acknowledge cancellation and leave its
+        // lane before wake; sleep must not enqueue another inference step.
+        let cancelled = ContinuousClock.now.advanced(by: .seconds(5))
+        while !(await probe.cancelledFirstCall) && ContinuousClock.now < cancelled {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(await probe.cancelledFirstCall)
+        // Wait for the queue itself to complete cleanup; cancellation of the
+        // mock alone would be too early to prove schedule() stayed asleep.
+        try await eventually { !queue.laneOccupied }
+        #expect(queue.jobs.first?.state == .queued)
         #expect(await probe.calls == 1)
         queue.didWake()
         try await eventually { queue.jobs.first?.state == .completed }

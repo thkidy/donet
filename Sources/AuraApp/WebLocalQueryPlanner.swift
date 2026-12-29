@@ -102,6 +102,14 @@ enum WebLocalQueryPlanner {
     }
 
     static func parse(_ output: String, original: String) -> Decision {
+        parse(output, original: original, lemmaResolver: lemmas)
+    }
+
+    // Exposed only to deterministic local regression tests through @testable.
+    // Production always uses the installed OS tagger and fails closed on absent
+    // lemmas. This seam never grants permission or changes the raw privacy gate.
+    static func parse(_ output: String, original: String,
+                      lemmaResolver: ([String], NLLanguage) -> [String?]) -> Decision {
         guard output.utf8.count <= 768, let whole = match(envelope, output),
               let valueRange = Range(whole.range(at: 1), in: output),
               allowsOriginal(original) else { return .notProposal }
@@ -111,7 +119,7 @@ enum WebLocalQueryPlanner {
         guard !literal.contains("\\"), let candidate = try? JSONDecoder().decode(String.self, from: Data(literal.utf8)),
               (2...120).contains(candidate.count), candidate.utf8.count <= 280,
               match(topicShape, candidate) != nil,
-              safeCandidate(candidate, for: original) else { return .search(query: nil) }
+              safeCandidate(candidate, for: original, lemmaResolver: lemmaResolver) else { return .search(query: nil) }
         return .search(query: candidate)
     }
 
@@ -150,7 +158,8 @@ enum WebLocalQueryPlanner {
         guard tokens.count >= prefix.count, Array(tokens.prefix(prefix.count)).map(fold) == prefix else { return nil }
         return Array(tokens.dropFirst(prefix.count))
     }
-    private static func safeCandidate(_ candidate: String, for original: String) -> Bool {
+    private static func safeCandidate(_ candidate: String, for original: String,
+                                      lemmaResolver: ([String], NLLanguage) -> [String?] = lemmas) -> Bool {
         // Use existing standalone privacy rules too. An isolated **unchanged**
         // proper term like Swift can still be a name: don't authorize that
         // form here. Fall back to the already authorized original preparation.
@@ -187,7 +196,8 @@ enum WebLocalQueryPlanner {
         let lang = language(original)
         for tokens in variants where anchors.count == tokens.count {
             if zip(anchors,tokens).allSatisfy({ $0 == $1 }) { return true }
-            let oldLemmas = lemmas(anchors, language: lang), newLemmas = lemmas(tokens, language: lang)
+            let oldLemmas = lemmaResolver(anchors, lang), newLemmas = lemmaResolver(tokens, lang)
+            guard oldLemmas.count == anchors.count, newLemmas.count == tokens.count else { continue }
             if anchors.indices.allSatisfy({ i in
                 let a = anchors[i], b = tokens[i]
                 // Numbers and mixed/proper identifiers are never synthesized,

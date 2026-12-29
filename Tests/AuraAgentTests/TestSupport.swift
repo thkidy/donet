@@ -53,13 +53,31 @@ actor AgentProbe {
     private(set) var maximum = 0
     private var running = 0
     private let duration: Duration
-    init(duration: Duration = .milliseconds(20)) { self.duration = duration }
+    private let holdFirstUntilCancelled: Bool
+    private var firstCancellationObserved = false
+
+    init(duration: Duration = .milliseconds(20), holdFirstUntilCancelled: Bool = false) {
+        self.duration = duration
+        self.holdFirstUntilCancelled = holdFirstUntilCancelled
+    }
+    var cancelledFirstCall: Bool { firstCancellationObserved }
 
     func infer(_ input: String) async throws -> String {
         calls += 1
         running += 1
         maximum = max(maximum, running)
         defer { running -= 1 }
+        if calls == 1 && holdFirstUntilCancelled {
+            // This mock must still be in its first call when the main actor
+            // observes it. Completion is controlled by cancellation, not by
+            // how quickly a shared test runner happens to schedule the observer.
+            do { try await Task.sleep(for: .seconds(60)) }
+            catch {
+                firstCancellationObserved = true
+                throw error
+            }
+            throw AgentError.timeout
+        }
         try await Task.sleep(for: duration)
         return "Ответ номер \(calls)"
     }

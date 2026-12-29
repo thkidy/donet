@@ -10,13 +10,34 @@ struct WebLocalQueryPlannerTests {
             ("чё такое вообще лунное гало?", "лунное гало"),
             ("Что значит вообще запутанность фотонов?", "запутанность фотонов определение"),
             ("Почему вообще мерцают звезды?", "почему мерцают звезды"),
-            ("Как работает вообще радиотелескоп?", "принцип работы радиотелескопа"),
-            ("Что значит спектр излучения?", "значение спектра излучения"),
+            ("Как работает вообще радиотелескоп?", "радиотелескоп принцип работы"),
+            ("Что значит спектр излучения?", "спектр излучения значение"),
             ("What is basically a heat pump?", "heat pump"),
             ("Why do tides actually vary?", "why tides vary"),
         ] {
             #expect(WebLocalQueryPlanner.parse(output(query), original: question) == .search(query: query), "\(question) → \(query)")
         }
+    }
+
+    @Test func inflectionNeedsMatchingLocalLemmasAndMissingAssetsFailClosed() {
+        // The hosted macOS image need not have Russian NaturalLanguage data.
+        // Validate both branches with synthetic lemmas, not a machine-specific
+        // prerequisite or a permissive language heuristic.
+        let known = ["радиотелескоп":"радиотелескоп", "радиотелескопа":"радиотелескоп",
+                     "спектр":"спектр", "спектра":"спектр", "излучения":"излучение"]
+        let pairs = [("Как работает вообще радиотелескоп?", "принцип работы радиотелескопа"),
+                     ("Что значит спектр излучения?", "значение спектра излучения")]
+        for (question, query) in pairs {
+            #expect(WebLocalQueryPlanner.parse(output(query), original: question,
+                lemmaResolver: { terms, _ in terms.map { known[$0] } }) == .search(query:query))
+            #expect(WebLocalQueryPlanner.parse(output(query), original: question,
+                lemmaResolver: { terms, _ in terms.map { _ in nil } }) == .search(query:nil))
+        }
+        // Missing data must not make an unrelated token, name or an altered
+        // negation acceptable. Even an apparently matching token lemma cannot
+        // bypass the raw privacy gate.
+        #expect(WebLocalQueryPlanner.parse(output("радиотелескоп"), original: "Что такое дядя Коля?",
+            lemmaResolver: { terms, _ in terms.map { _ in "радиотелескоп" } }) == .notProposal)
     }
 
     @Test func unrelatedEntitiesRolesPrivateTermsAndScopeChangesNeverBecomeOutput() {
